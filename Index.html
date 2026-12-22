@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes" />
+  <meta name="theme-color" content="#0F2537" />
+  <title>Cifras Católicas</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+    <input type="file" id="pdfImportInput" accept="application/pdf,.pdf" style="display:none;" onchange="handlePdfImport(event)" />
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand-group">
+        <span class="brand-title">Cifras Católicas</span>
+        <span class="brand-sub">Repertório e celebrações</span>
+      </div>
+      <button type="button" class="icon-btn" id="themeToggle" title="Alternar tema claro/escuro">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+    </header>
+
+    <main class="app-content">
+      <!-- INÍCIO -->
+      <section id="view-inicio" class="view active">
+        <input type="text" id="homeSearch" class="search-box" placeholder="Buscar por nome, artista, pasta ou banda..." />
+
+        <div class="shortcuts-grid">
+          <button type="button" class="shortcut-btn" onclick="openImportOptionsSheet(true)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            Importar
+          </button>
+          <button type="button" class="shortcut-btn" onclick="openNewSongEditor()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="12" y1="5" x2="12" y2="19"/>
+              <line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Nova cifra
+          </button>
+          <button type="button" class="shortcut-btn" onclick="openCreateFolderSheet()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+            </svg>
+            Nova pasta
+          </button>
+          <button type="button" class="shortcut-btn" onclick="openCreatePlaylistSheet()">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="8" y1="6" x2="21" y2="6"/>
+              <line x1="8" y1="12" x2="21" y2="12"/>
+              <line x1="8" y1="18" x2="21" y2="18"/>
+              <line x1="3" y1="6" x2="3.01" y2="6"/>
+            </svg>
+            Playlist
+          </button>
+        </div>
+
+        <div class="section-header">
+          <h3 class="section-title">Minhas Pastas</h3>
+          <button type="button" class="pill-outline-btn" onclick="switchTab('pastas')">Ver todas</button>
+        </div>
+        <div id="homeFoldersGrid" class="folders-grid"></div>
+
+        <div class="section-header">
+          <h3 class="section-title" id="pinnedSectionTitle">Fixados</h3>
+        </div>
+        <div id="pinnedList" class="items-list"></div>
+      </section>
+
+      <!-- CIFRAS -->
+      <section id="view-cifras" class="view">
+        <div class="section-header">
+          <h3 class="section-title">Biblioteca de Cifras</h3>
+          <div class="section-actions-group">
+            <button type="button" class="pill-outline-btn" onclick="openImportOptionsSheet(true)">Importar</button>
+            <button type="button" class="badge" style="cursor:pointer;" onclick="openNewSongEditor()">+ Nova</button>
+          </div>
+        </div>
+        <div id="libraryList" class="items-list"></div>
+      </section>
+
+      <!-- PLAYLISTS -->
+      <section id="view-playlists" class="view">
+        <div id="playlistsOverview">
+          <div class="section-header">
+            <h3 class="section-title">Playlists e Repertórios</h3>
+            <button type="button" class="badge" style="cursor:pointer;" onclick="openCreatePlaylistSheet()">+ Nova playlist</button>
+          </div>
+          <div id="allPlaylistsList" class="items-list"></div>
+        </div>
+
+        <div id="playlistDetailView" style="display:none;">
+          <button type="button" class="pill-outline-btn" style="margin-bottom:8px;" onclick="closePlaylistDetail()">← Voltar para playlists</button>
+          <div class="section-header" id="playlistDetailHeader"></div>
+          <div id="playlistSongs" class="items-list"></div>
+          <button type="button" id="startPlaylistStageBtn" class="btn-primary" style="margin-top:14px;">Abrir no Modo Palco</button>
+        </div>
+      </section>
+
+      <!-- PASTAS -->
+      <section id="view-pastas" class="view">
+        <div id="foldersNavigationBar" style="display:none; margin-bottom:8px;">
+          <button type="button" class="pill-outline-btn" onclick="resetFolderNavigation()">← Voltar</button>
+        </div>
+        <div class="section-header">
+          <h3 class="section-title" id="foldersTabTitle">Todas as Pastas</h3>
+          <div class="section-actions-group">
+            <button type="button" class="pill-outline-btn" id="toggleFolderLayout">Grade / Lista</button>
+            <button type="button" class="badge" style="cursor:pointer;" onclick="openCreateFolderSheet()">+ Nova pasta</button>
+          </div>
+        </div>
+        <div id="allFoldersGrid" class="folders-grid"></div>
+        <div id="folderSongsList" class="items-list" style="display:none;"></div>
+      </section>
+
+      <!-- EDITOR -->
+      <section id="view-editor" class="view">
+        <div class="section-header">
+          <h3 class="section-title" id="editorHeading">Nova Cifra</h3>
+          <button type="button" class="pill-outline-btn" onclick="openImportOptionsSheet(false)">Colar / Importar PDF</button>
+        </div>
+
+        <input type="text" id="editorTitleInput" class="form-input" placeholder="Título da música (ex: Senhor, Que Viestes Salvar)" />
+        <div class="form-grid">
+          <input type="text" id="editorArtistInput" class="form-input" style="margin:0" placeholder="Artista / Intérprete" />
+          <select id="editorKeySelect" class="form-select" style="margin:0"></select>
+        </div>
+
+        <div class="field-label">Pastas (opcional — pode marcar mais de uma):</div>
+        <div id="editorFoldersCheckList" class="option-list" style="max-height:110px;"></div>
+
+        <textarea id="editorInput" class="editor-textarea" placeholder="Digite ou importe a cifra no formato [G]Letra..."></textarea>
+
+        <div class="field-label">Pré-visualização:</div>
+        <div id="editorPreview" class="preview-box"></div>
+
+        <button type="button" class="btn-primary" onclick="saveSongFromEditor()">Salvar Cifra</button>
+        <button type="button" class="btn-secondary" onclick="switchTab('cifras')">Cancelar</button>
+      </section>
+
+      <!-- MAIS (Sanfona recolhida por padrão) -->
+      <section id="view-mais" class="view">
+        <!-- 1. PERSONALIZAR -->
+        <button type="button" class="accordion-header" data-target="acc-personalizar" onclick="toggleSettingsAccordion('acc-personalizar', this)">
+          <div class="accordion-header-left">
+            <span class="accordion-title">Personalizar</span>
+            <span class="accordion-sub">Cor do acorde, tamanho, espaçamento, fundo e tela</span>
+          </div>
+          <svg class="accordion-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <div id="acc-personalizar" class="accordion-body">
+          <div class="settings-card">
+            <div class="setting-row horizontal">
+              <div>
+                <div class="setting-info-title">Cor do acorde</div>
+                <div class="setting-info-sub">Destaque das cifras no palco</div>
+              </div>
+              <div class="color-swatches" id="chordColorSwatches">
+                <button type="button" class="swatch-btn active" data-color="#E0B84C" style="background:#E0B84C;" title="Dourado" onclick="setChordColor('#E0B84C')"></button>
+                <button type="button" class="swatch-btn" data-color="#38BDF8" style="background:#38BDF8;" title="Azul Claro" onclick="setChordColor('#38BDF8')"></button>
+                <button type="button" class="swatch-btn" data-color="#A3E635" style="background:#A3E635;" title="Verde-Limão" onclick="setChordColor('#A3E635')"></button>
+                <button type="button" class="swatch-btn" data-color="#F8FAFC" style="background:#F8FAFC;" title="Branco" onclick="setChordColor('#F8FAFC')"></button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info-sub">Exemplo ao vivo no Modo Palco:</div>
+              <div id="settingsColorPreview" class="settings-preview-box"></div>
+            </div>
+
+            <div class="setting-row">
+              <div>
+                <div class="setting-info-title">Tamanho padrão da fonte</div>
+                <div class="setting-info-sub">Ajustável também com pinça no palco</div>
+              </div>
+              <div class="segmented-group cols-4" id="fontSizeSegmented">
+                <button type="button" class="seg-btn" data-val="15" onclick="setDefaultFontSize(15)">Pequena</button>
+                <button type="button" class="seg-btn active" data-val="18" onclick="setDefaultFontSize(18)">Média</button>
+                <button type="button" class="seg-btn" data-val="21" onclick="setDefaultFontSize(21)">Grande</button>
+                <button type="button" class="seg-btn" data-val="24" onclick="setDefaultFontSize(24)">Extra</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info-title">Espaçamento entre linhas</div>
+              <div class="segmented-group cols-2" id="lineSpacingSegmented">
+                <button type="button" class="seg-btn" data-val="compact" onclick="setLineSpacing('compact')">Compacto</button>
+                <button type="button" class="seg-btn active" data-val="normal" onclick="setLineSpacing('normal')">Confortável</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <div class="setting-info-title">Fundo do Modo Palco</div>
+              <div class="segmented-group" id="stageBgSegmented">
+                <button type="button" class="seg-btn active" data-val="dark" onclick="setStageBackground('dark')">Escuro</button>
+                <button type="button" class="seg-btn" data-val="oled" onclick="setStageBackground('oled')">Preto Puro</button>
+                <button type="button" class="seg-btn" data-val="light" onclick="setStageBackground('light')">Claro</button>
+              </div>
+            </div>
+
+            <div class="setting-row horizontal">
+              <div>
+                <div class="setting-info-title">Manter tela ligada</div>
+                <div class="setting-info-sub">Evita bloqueio durante a Missa</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="keepScreenOnToggle" checked onchange="setKeepScreenOn(this.checked)" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. NOTAÇÃO MUSICAL -->
+        <button type="button" class="accordion-header" data-target="acc-notacao" onclick="toggleSettingsAccordion('acc-notacao', this)">
+          <div class="accordion-header-left">
+            <span class="accordion-title">Notação Musical</span>
+            <span class="accordion-sub">Sustenidos (#), bemóis (b), graus (I, IV, V) e modo letra</span>
+          </div>
+          <svg class="accordion-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <div id="acc-notacao" class="accordion-body">
+          <div class="settings-card">
+            <div class="setting-row">
+              <div>
+                <div class="setting-info-title">Padrão de leitura</div>
+                <div class="setting-info-sub">Exibição de acidentes ou campo harmônico</div>
+              </div>
+              <div class="segmented-group" id="notationModeSegmented">
+                <button type="button" class="seg-btn active" data-val="sharp" onclick="setNotationMode('sharp')">Sustenidos (#)</button>
+                <button type="button" class="seg-btn" data-val="flat" onclick="setNotationMode('flat')">Bemóis (b)</button>
+                <button type="button" class="seg-btn" data-val="degrees" onclick="setNotationMode('degrees')">Graus (I, IV, V)</button>
+              </div>
+            </div>
+
+            <div class="setting-row horizontal">
+              <div>
+                <div class="setting-info-title">Modo letra</div>
+                <div class="setting-info-sub">Oculta os acordes e deixa só a letra</div>
+              </div>
+              <label class="toggle-switch">
+                <input type="checkbox" id="lyricsOnlyToggle" onchange="setLyricsOnly(this.checked)" />
+                <span class="toggle-slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. DADOS E BACKUP -->
+        <button type="button" class="accordion-header" data-target="acc-dados" onclick="toggleSettingsAccordion('acc-dados', this)">
+          <div class="accordion-header-left">
+            <span class="accordion-title">Dados e Backup</span>
+            <span class="accordion-sub">Google Drive, arquivo .cifracat, bandas e lixeira</span>
+          </div>
+          <svg class="accordion-chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <div id="acc-dados" class="accordion-body">
+          <div class="settings-card">
+            <div class="setting-row horizontal clickable" onclick="syncGoogleDrive()">
+              <div>
+                <div class="setting-info-title">Backup Google Drive</div>
+                <div class="setting-info-sub" id="driveSyncSubtitle">Backup local ativo no aparelho</div>
+              </div>
+              <span class="badge">Sincronizar</span>
+            </div>
+
+            <div class="setting-row horizontal clickable" onclick="exportBackupFile()">
+              <div>
+                <div class="setting-info-title">Exportar arquivo (.cifracat)</div>
+                <div class="setting-info-sub">Salvar backup ou enviar no WhatsApp</div>
+              </div>
+              <span class="badge">Exportar</span>
+            </div>
+
+            <div class="setting-row horizontal clickable" onclick="document.getElementById('importBackupInput').click()">
+              <div>
+                <div class="setting-info-title">Importar arquivo (.cifracat)</div>
+                <div class="setting-info-sub">Restaurar cifras, versões e playlists</div>
+              </div>
+              <span class="badge">Importar</span>
+            </div>
+            <input type="file" id="importBackupInput" accept=".cifracat,.json,application/json" style="display:none;" onchange="importBackupFile(event)" />
+
+            <div class="setting-row horizontal clickable" onclick="openManageBandsSheet()">
+              <div>
+                <div class="setting-info-title">Gerenciar Bandas / Versões</div>
+                <div class="setting-info-sub" id="bandsCountSubtitle">0 bandas cadastradas</div>
+              </div>
+              <span class="badge">Abrir</span>
+            </div>
+
+            <div class="setting-row horizontal clickable" onclick="openTrashSheet()">
+              <div>
+                <div class="setting-info-title">Lixeira</div>
+                <div class="setting-info-sub" id="trashCountSubtitle">Nenhum item na lixeira</div>
+              </div>
+              <span class="badge">Ver</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- BARRA DE NAVEGAÇÃO INFERIOR FIXA -->
+    <nav class="bottom-nav">
+      <button type="button" class="nav-item active" data-tab="inicio" onclick="switchTab('inicio')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+        </svg>
+        Início
+      </button>
+      <button type="button" class="nav-item" data-tab="cifras" onclick="switchTab('cifras')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M9 18V5l12-2v13"/>
+          <circle cx="6" cy="18" r="3"/>
+          <circle cx="18" cy="16" r="3"/>
+        </svg>
+        Cifras
+      </button>
+      <button type="button" class="nav-item" data-tab="playlists" onclick="switchTab('playlists')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="8" y1="6" x2="21" y2="6"/>
+          <line x1="8" y1="12" x2="21" y2="12"/>
+          <line x1="8" y1="18" x2="21" y2="18"/>
+          <line x1="3" y1="6" x2="3.01" y2="6"/>
+          <line x1="3" y1="12" x2="3.01" y2="12"/>
+          <line x1="3" y1="18" x2="3.01" y2="18"/>
+        </svg>
+        Playlists
+      </button>
+      <button type="button" class="nav-item" data-tab="pastas" onclick="switchTab('pastas')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+        </svg>
+        Pastas
+      </button>
+      <button type="button" class="nav-item" data-tab="mais" onclick="switchTab('mais')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="1"/>
+          <circle cx="19" cy="12" r="1"/>
+          <circle cx="5" cy="12" r="1"/>
+        </svg>
+        Mais
+      </button>
+    </nav>
+  </div>
+
+  <!-- Input oculto para importar PDF de cifra -->
+  <input type="file" id="importPdfSongInput" accept="application/pdf,.pdf" style="display:none;" onchange="handlePdfSongUpload(event)" />
+
+  <!-- MODO PALCO TELA INTEIRA -->
+  <div id="stageOverlay" class="stage-overlay">
+    <div class="stage-tap-hint">Toque para opções</div>
+
+    <div class="stage-top-bar" onclick="event.stopPropagation()">
+      <div class="stage-top-row">
+        <button type="button" class="icon-btn" onclick="closeStage()" title="Sair do modo palco">←</button>
+        <div class="stage-title-group">
+          <div class="stage-moment" id="stageMoment">CIFRA</div>
+          <div class="stage-title" id="stageTitle">Título</div>
+        </div>
+      </div>
+      <div class="stage-chips-row">
+        <button type="button" class="stage-chip" id="stageKeyChip" onclick="toggleKeyBalloon()">
+          <span id="stageKeyText">Tom: G</span>
+        </button>
+        <button type="button" class="stage-chip" onclick="openStageVersionSheet()">
+          Versão: <span id="stageVersionLabel">Original</span>
+        </button>
+        <button type="button" class="stage-chip" onclick="openStageCapoSheet()">
+          Capo: <span id="stageCapoLabel">Sem capo</span>
+        </button>
+      </div>
+    </div>
+
+    <div id="keyBalloon" class="key-balloon" onclick="event.stopPropagation()">
+      <div class="balloon-header">
+        <span>Alterar Tom no Palco</span>
+        <button type="button" class="pill-outline-btn balloon-reset" onclick="resetStageKey()">Restaurar</button>
+      </div>
+      <div id="balloonKeyGrid" class="mini-key-grid"></div>
+    </div>
+
+    <div id="stageBody" class="stage-body" onclick="toggleStageControls()"></div>
+
+    <div class="stage-bottom-bar" onclick="event.stopPropagation()">
+      <button type="button" id="prevSongBtn" class="stage-nav-btn" onclick="navigateStageSong(-1)">← Anterior</button>
+      <span id="songCounter" class="stage-counter">1 de 1</span>
+      <button type="button" id="nextSongBtn" class="stage-nav-btn" onclick="navigateStageSong(1)">Próxima →</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM SHEET -->
+  <div id="actionSheetBackdrop" class="sheet-backdrop" onclick="closeActionSheet(event)">
+    <div id="bottomSheetCard" class="bottom-sheet" onclick="event.stopPropagation()">
+      <div class="sheet-handle"></div>
+      <div id="sheetTitle" class="sheet-title">Título</div>
+      <div id="sheetSubtitle" class="sheet-sub">Subtítulo</div>
+      <div id="sheetContent"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <div id="printPdfArea"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
